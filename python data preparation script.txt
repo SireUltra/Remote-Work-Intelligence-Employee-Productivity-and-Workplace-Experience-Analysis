@@ -1,0 +1,182 @@
+import numpy as np
+import pandas as pd
+
+# =====================================================================
+# 1. INITIAL LOAD & YEAR COLUMN ASSIGNMENT
+# =====================================================================
+df1 = pd.read_csv('2020_rws.csv')
+df2 = pd.read_csv('2021_rws.csv')
+
+df1['year'] = 2020
+df2['year'] = 2021
+
+# =====================================================================
+# 2. RESOLVE INDUSTRY DUPLICATION IN ORIGINAL 2020 DATASET
+# =====================================================================
+if 'industry' in df1.columns:
+    cols = df1.columns.tolist()
+    industry_indices = [i for i, x in enumerate(cols) if x == 'industry']
+    if len(industry_indices) > 1:
+        # Keep first as general 'industry' and label the second as 'industry_detailed'
+        cols[industry_indices[1]] = 'industry_detailed'
+        df1.columns = cols
+
+# =====================================================================
+# 3. HELPER FUNCTION TO LOCATE SURVEY COLUMNS USING TEXT QUERY
+# =====================================================================
+def find_column_by_substrings(df, substrings):
+    for col in df.columns:
+        col_clean = col.lower().replace('’', "'")
+        if all(sub.lower() in col_clean for sub in substrings):
+            return col
+    return None
+
+# =====================================================================
+# 4. COMPREHENSIVE VARIABLE MAPPINGS
+# =====================================================================
+target_mappings = {
+    # Core Profiles / Demographics
+    'actual_remote_time_pct': {
+        'df1': ['spend remote working', 'last year'],
+        'df2': ['work time', 'spend working remotely', 'last quarter']
+    },
+    'preferred_remote_time_pct': {
+        'df1': ['preferred to work remotely', 'last year'],
+        'df2': ['preferred to work remotely', 'this year']
+    },
+    'industry': {
+        'df1': ['best describes your industry'],
+        'df2': ['best describes your industry']
+    },
+    'metro_regional': {
+        'df1': ['metro', 'regional'],
+        'df2': ['metro', 'regional']
+    },
+    'org_size': {
+        'df1': ['people are currently employed by your'],
+        'df2': ['people are currently employed by your']
+    },
+    # Remote Perceptions and Workspace Support
+    'productivity_remote_vs_office': {
+        'df1': ['compare your productivity when you work remotely', "employer's workplace"],
+        'df2': ['compare your productivity when you work remotely', 'each hour, when you work remotely']
+    },
+    'recommend_remote_working_policy': {
+        'df1': ['recommend remote working to others'],
+        'df2': ["employer's remote working policy"]
+    },
+    'org_support_remote_work': {
+        'df1': ['encouraged people to work remotely'],
+        'df2': ['encouraged people to work remotely']
+    },
+    'ease_of_collaboration_remote': {
+        'df1': ['easily collaborate with colleagues'],
+        'df2': ['easily collaborate with colleagues']
+    },
+    # Time Allocation / Personal Life Metrics
+    'family_time_remote_day': {
+        'df1': ['personal and family time', 'remote work'],
+        'df2': ['personal and family time', 'work remotely']
+    },
+    'family_time_office_day': {
+        'df1': ['personal and family time', "employer's workplace"],
+        'df2': ['personal and family time', "employer's workplace"]
+    },
+    'commute_time_remote_day': {
+        'df1': ['preparing for work and commuting', 'remote work'],
+        'df2': ['preparing for work and commuting', 'work remotely']
+    },
+    'commute_time_office_day': {
+        'df1': ['preparing for work and commuting', "employer's workplace"],
+        'df2': ['preparing for work and commuting', "employer's workplace"]
+    },
+    'work_time_remote_day': {
+        'df1': ['working', 'remote work'],
+        'df2': ['working', 'work remotely']
+    },
+    'work_time_office_day': {
+        'df1': ['working', "employer's workplace"],
+        'df2': ['working', "employer's workplace"]
+    },
+    'domestic_time_remote_day': {
+        'df1': ['caring and domestic responsibilities', 'remote work'],
+        'df2': ['caring and domestic responsibilities', 'work remotely']
+    },
+    'domestic_time_office_day': {
+        'df1': ['caring and domestic responsibilities', "employer's workplace"],
+        'df2': ['caring and domestic responsibilities', "employer's workplace"]
+    },
+    # Hybrid Patterns, Satisfaction and Benefits
+    'actual_remote_time_last_quarter_2020': {
+        'df1': ['spend remote working', 'last year'],
+        'df2': ['work time', 'working remotely', 'last quarter']
+    },
+    'preferred_remote_time_post_covid': {
+        'df1': ['covid-19 is cured', 'prefer to work remotely'],
+        'df2': ['covid-19 is cured', 'prefer to work remotely']
+    },
+    'worked_hybrid_same_day_past_6_months': {
+        'df1': ['worked part of your day remotely', "employer's workplace"],
+        'df2': ['worked part of your day remotely', "employer's workplace"]
+    },
+    'satisfaction_employer_remote_policy': {
+        'df1': ['feel about your', 'remote working policy'],
+        'df2': ['feel about your', 'remote working policy']
+    },
+    'perceived_employer_benefit': {
+        'df1': ['positive or a negative for your employer'],
+        'df2': ['positive or a negative for your employer']
+    }
+}
+
+# =====================================================================
+# 5. EXECUTE THE VARIABLE MAPPINGS
+# =====================================================================
+for std_name, query in target_mappings.items():
+    col1 = find_column_by_substrings(df1, query['df1'])
+    col2 = find_column_by_substrings(df2, query['df2'])
+
+    if col1:
+        df1.rename(columns={col1: std_name}, inplace=True)
+    if col2:
+        df2.rename(columns={col2: std_name}, inplace=True)
+
+# =====================================================================
+# 6. FORCE IDENTICAL COLUMNS AND ALIGNED STRUCTURES
+# =====================================================================
+final_std_cols = [
+    'year',
+    'actual_remote_time_pct',
+    'preferred_remote_time_pct',
+    'industry',
+    'metro_regional',
+    'org_size',
+    'productivity_remote_vs_office',
+    'recommend_remote_working_policy',
+    'org_support_remote_work',
+    'ease_of_collaboration_remote',
+    'family_time_remote_day',
+    'family_time_office_day',
+    'commute_time_remote_day',
+    'commute_time_office_day',
+    'work_time_remote_day',
+    'work_time_office_day',
+    'domestic_time_remote_day',
+    'domestic_time_office_day',
+    'actual_remote_time_last_quarter_2020',
+    'preferred_remote_time_post_covid',
+    'worked_hybrid_same_day_past_6_months',
+    'satisfaction_employer_remote_policy',
+    'perceived_employer_benefit'
+]
+
+df1_clean = pd.DataFrame(index=df1.index)
+df2_clean = pd.DataFrame(index=df2.index)
+
+for col in final_std_cols:
+    df1_clean[col] = df1[col] if col in df1.columns else np.nan
+    df2_clean[col] = df2[col] if col in df2.columns else np.nan
+
+# Verification
+print(f"df1_clean structural shape: {df1_clean.shape}")
+print(f
